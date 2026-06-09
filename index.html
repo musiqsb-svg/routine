@@ -1413,9 +1413,14 @@ function updateTimerDisplay() {
   if (remaining >= 0) {
     timerEl.textContent = fmtTime(remaining);
     timerEl.classList.remove('over');
+    runState._timerEndPlayed = false;
   } else {
     timerEl.textContent = '+' + fmtTime(-remaining);
     timerEl.classList.add('over');
+    if (!runState._timerEndPlayed) {
+      runState._timerEndPlayed = true;
+      playSound('timerEnd');
+    }
   }
 }
 
@@ -1460,12 +1465,15 @@ function completeBlock(passed) {
   if (nextIdx >= runState.module.blocks.length) {
     // 마지막 블록 → 완료 화면
     cancelAnimationFrame(rafId);
+    playSound('complete');
     showDone();
     return;
   }
 
+  playSound('blockDone');
   runState.blockIdx = nextIdx;
   runState.blockStartTs = Date.now();
+  runState._timerEndPlayed = false;
   updateRunUI();
 }
 
@@ -1542,6 +1550,27 @@ document.getElementById('doneConfirmBtn').addEventListener('click', () => {
   renderHome();
   showScreen('home');
 });
+
+/* ════════════════════════════════════════
+   사운드 시스템
+════════════════════════════════════════ */
+const sounds = {
+  timerEnd: new Audio('./sound_1.wav'),   // 타이머 0초 도달
+  blockDone: new Audio('./sound_2.wav'),  // 블록 완료 ✓ / 패스 >
+  complete: new Audio('./sound_3.wav'),   // 루틴 전체 완료
+};
+
+sounds.timerEnd.volume = 0.8;
+sounds.blockDone.volume = 0.7;
+sounds.complete.volume = 0.9;
+
+function playSound(key) {
+  try {
+    const s = sounds[key];
+    s.currentTime = 0;
+    s.play().catch(() => {});
+  } catch(e) {}
+}
 
 /* ════════════════════════════════════════
    초기화
