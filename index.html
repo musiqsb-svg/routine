@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0A0A0A" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>루틴</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    /* ─── CSS 변수 (테마) ─── */
+    :root {
+      --bg: #0A0A0A;
+      --surface: #1A1A1A;
+      --surface2: #242424;
+      --border: #2A2A2A;
+      --text: #FFFFFF;
+      --text-sub: #888888;
+      --text-muted: #555555;
+      --accent-over: #FF4444;
+      --accent-under: #44FF88;
+      --accent-pass: #888888;
+      --btn-primary: #FFFFFF;
+      --btn-primary-text: #0A0A0A;
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    [data-theme="light"] {
+      --bg: #F0F0F0;
+      --surface: #FFFFFF;
+      --surface2: #F7F7F7;
+      --border: #E0E0E0;
+      --text: #0A0A0A;
+      --text-sub: #666666;
+      --text-muted: #AAAAAA;
+      --btn-primary: #0A0A0A;
+      --btn-primary-text: #FFFFFF;
+    }
+
+    /* ─── 리셋 & 베이스 ─── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, 'Noto Sans KR', sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+
+    /* ─── 앱 컨테이너 ─── */
+    #app {
+      max-width: 430px;
+      margin: 0 auto;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ─── 화면 전환 ─── */
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(20px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .screen.active {
+      opacity: 1;
+      pointer-events: all;
+      transform: translateX(0);
+    }
+
+    /* ─── 공통 헤더 ─── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 56px 24px 20px;
+      flex-shrink: 0;
+    }
+
+    .header-title {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .header-back {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: var(--surface);
+      border: none;
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* ─── 스크롤 영역 ─── */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 24px 32px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .scroll-area::-webkit-scrollbar { display: none; }
+
+    /* ════════════════════════════════
+       홈 화면
+    ════════════════════════════════ */
+    #screen-home .header {
+      padding-bottom: 8px;
+    }
+
+    .theme-toggle {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: var(--surface);
+      border: none;
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .home-subtitle {
+      padding: 0 24px 24px;
+      color: var(--text-sub);
+      font-size: 14px;
+    }
+
+    /* 모듈 그리드 */
+    .module-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .module-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px 16px;
+      cursor: pointer;
+      border: 1.5px solid var(--border);
+      transition: background 0.15s, transform 0.1s;
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .module-card:active { transform: scale(0.97); }
+
+    .module-card-name {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      line-height: 1.3;
+      word-break: keep-all;
+    }
+
+    .module-card-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 12px;
+    }
+
+    .module-card-time {
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .module-card-blocks {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* 추가 카드 */
+    .module-card-add {
+      background: transparent;
+      border: 1.5px dashed var(--border);
+      align-items: center;
+      justify-content: center;
+    }
+
+    .module-card-add .add-icon {
+      font-size: 28px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .module-card-add .add-label {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* 설정 버튼 */
+    .settings-btn {
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: var(--surface);
+      border: none;
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    /* ════════════════════════════════
+       설정 화면
+    ════════════════════════════════ */
+    .module-list-item {
+      display: flex;
+      align-items: center;
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      padding: 16px 16px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .module-list-info {
+      flex: 1;
+    }
+
+    .module-list-name {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .module-list-sub {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .module-list-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: none;
+      background: var(--surface2);
+      color: var(--text-sub);
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .icon-btn:active { background: var(--border); }
+    .icon-btn.danger:active { background: rgba(255,68,68,0.2); color: var(--accent-over); }
+
+    .add-module-btn {
+      width: 100%;
+      padding: 16px;
+      background: var(--surface);
+      border: 1.5px dashed var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-sub);
+      font-size: 15px;
+      cursor: pointer;
+      margin-top: 4px;
+      transition: background 0.15s;
+    }
+
+    .add-module-btn:active { background: var(--surface2); }
+
+    /* ════════════════════════════════
+       모듈 편집 화면
+    ════════════════════════════════ */
+    .form-section {
+      margin-bottom: 28px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      color: var(--text-sub);
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .form-input {
+      width: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.15s;
+      font-family: inherit;
+    }
+
+    .form-input:focus { border-color: var(--text-sub); }
+
+    /* 블록 리스트 */
+    .block-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .block-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+    }
+
+    .block-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .block-item-name {
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .block-item-time {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .add-block-btn {
+      width: 100%;
+      padding: 14px;
+      background: transparent;
+      border: 1.5px dashed var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-sub);
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    /* ════════════════════════════════
+       블록 편집 모달
+    ════════════════════════════════ */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: flex;
+      align-items: flex-end;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 430px;
+      margin: 0 auto;
+      background: var(--surface);
+      border-radius: 24px 24px 0 0;
+      padding: 24px 24px 48px;
+      transform: translateY(100%);
+      transition: transform 0.25s ease;
+    }
+
+    .modal-overlay.open .modal {
+      transform: translateY(0);
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    .modal-handle {
+      width: 36px;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 0 auto 20px;
+    }
+
+    /* 시간 입력 (분:초) */
+    .time-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .time-input {
+      width: 80px;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 600;
+      text-align: center;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .time-input:focus { border-color: var(--text-sub); }
+    .time-sep { font-size: 20px; font-weight: 600; color: var(--text-sub); }
+
+    /* ════════════════════════════════
+       공통 버튼
+    ════════════════════════════════ */
+    .btn-primary {
+      width: 100%;
+      padding: 16px;
+      background: var(--btn-primary);
+      color: var(--btn-primary-text);
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: -0.2px;
+      transition: opacity 0.15s;
+    }
+
+    .btn-primary:active { opacity: 0.8; }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 16px;
+      background: transparent;
+      color: var(--text-sub);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      padding-top: 16px;
+    }
+
+    /* ════════════════════════════════
+       준비 화면
+    ════════════════════════════════ */
+    .ready-total {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid var(--border);
+    }
+
+    .ready-total-label {
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .ready-total-time {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .ready-block-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 32px;
+    }
+
+    .ready-block-item {
+      display: flex;
+      align-items: center;
+      padding: 14px 16px;
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .ready-block-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--surface2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: var(--text-sub);
+      flex-shrink: 0;
+      margin-right: 12px;
+    }
+
+    .ready-block-name {
+      flex: 1;
+      font-size: 15px;
+    }
+
+    .ready-block-time {
+      font-size: 14px;
+      color: var(--text-sub);
+      font-weight: 500;
+    }
+
+    /* ════════════════════════════════
+       실행 화면 (타이머)
+    ════════════════════════════════ */
+    #screen-run {
+      justify-content: space-between;
+    }
+
+    .run-header {
+      padding: 52px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .run-module-name {
+      font-size: 14px;
+      color: var(--text-sub);
+    }
+
+    .run-progress-text {
+      font-size: 14px;
+      color: var(--text-sub);
+    }
+
+    .run-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 24px;
+    }
+
+    .run-block-name {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .run-timer {
+      font-size: 72px;
+      font-weight: 800;
+      letter-spacing: -3px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.3s;
+    }
+
+    .run-timer.over { color: var(--accent-over); }
+
+    .run-timer-target {
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    /* 전체 진행 바 */
+    .run-progress-bar {
+      width: 100%;
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-top: 32px;
+      overflow: hidden;
+    }
+
+    .run-progress-fill {
+      height: 100%;
+      background: var(--text);
+      border-radius: 2px;
+      transition: width 0.3s;
+    }
+
+    /* 네비게이션 버튼 */
+    .run-nav {
+      padding: 24px 24px 52px;
+      display: grid;
+      grid-template-columns: 1fr 1.6fr 1fr;
+      gap: 12px;
+    }
+
+    .nav-btn {
+      height: 72px;
+      border-radius: 20px;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s, opacity 0.15s;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .nav-btn:active { transform: scale(0.94); }
+    .nav-btn:disabled { opacity: 0.25; pointer-events: none; }
+
+    .nav-btn-prev {
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+    }
+
+    .nav-btn-done {
+      background: var(--btn-primary);
+      color: var(--btn-primary-text);
+      font-size: 26px;
+    }
+
+    .nav-btn-pass {
+      background: var(--surface);
+      color: var(--text-sub);
+      border: 1.5px solid var(--border);
+    }
+
+    /* ════════════════════════════════
+       완료 화면
+    ════════════════════════════════ */
+    .done-header-row {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 24px;
+    }
+
+    .done-emoji {
+      font-size: 40px;
+      margin-bottom: 8px;
+    }
+
+    .done-title {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .done-summary {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .done-summary-item {}
+
+    .done-summary-label {
+      font-size: 12px;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+
+    .done-summary-value {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .done-summary-diff {
+      font-size: 13px;
+      margin-top: 2px;
+    }
+
+    .done-block-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 32px;
+    }
+
+    .done-block-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    .done-block-name {
+      font-size: 14px;
+      flex: 1;
+    }
+
+    .done-block-result {
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tag-over { color: var(--accent-over); }
+    .tag-under { color: var(--accent-under); }
+    .tag-pass { color: var(--accent-pass); }
+    .tag-exact { color: var(--text-sub); }
+
+    /* ─── 토스트 ─── */
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 500;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ─── 유틸 ─── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 24px 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 0;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════════════════════════════
+       홈 화면
+  ══════════════════════════════ -->
+  <div class="screen active" id="screen-home">
+    <div class="header">
+      <div class="header-title">루틴</div>
+      <div style="display:flex;gap:8px;">
+        <button class="theme-toggle" id="themeToggle" aria-label="테마 변경">🌙</button>
+        <button class="settings-btn" id="settingsBtn" aria-label="설정">⚙️</button>
+      </div>
+    </div>
+    <div class="home-subtitle" id="homeSubtitle">루틴을 선택하세요</div>
+    <div class="scroll-area">
+      <div class="module-grid" id="moduleGrid"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       설정 화면
+  ══════════════════════════════ -->
+  <div class="screen" id="screen-settings">
+    <div class="header">
+      <button class="header-back" id="settingsBack">←</button>
+      <div class="header-title">설정</div>
+      <div style="width:40px"></div>
+    </div>
+    <div class="scroll-area">
+      <div id="moduleListSettings"></div>
+      <button class="add-module-btn" id="addModuleBtn">+ 모듈 추가</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       모듈 편집 화면
+  ══════════════════════════════ -->
+  <div class="screen" id="screen-edit">
+    <div class="header">
+      <button class="header-back" id="editBack">←</button>
+      <div class="header-title" id="editTitle">모듈 편집</div>
+      <div style="width:40px"></div>
+    </div>
+    <div class="scroll-area">
+      <div class="form-section">
+        <div class="form-label">모듈 이름</div>
+        <input class="form-input" id="editModuleName" type="text" placeholder="예) 아침 루틴" maxlength="12" />
+      </div>
+      <div class="form-section">
+        <div class="form-label">시작 시간 (선택)</div>
+        <input class="form-input" id="editModuleTime" type="time" />
+      </div>
+      <div class="divider"></div>
+      <div class="form-section">
+        <div class="form-label" style="margin-bottom:12px;">루틴 블록</div>
+        <div class="block-list" id="editBlockList"></div>
+        <button class="add-block-btn" id="addBlockBtn">+ 블록 추가</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" id="saveModuleBtn">저장</button>
+        <button class="btn-secondary" id="deleteModuleBtn" style="color:var(--accent-over);border-color:rgba(255,68,68,0.3);">모듈 삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       준비 화면
+  ══════════════════════════════ -->
+  <div class="screen" id="screen-ready">
+    <div class="header">
+      <button class="header-back" id="readyBack">←</button>
+      <div class="header-title" id="readyTitle"></div>
+      <div style="width:40px"></div>
+    </div>
+    <div class="scroll-area">
+      <div class="ready-total">
+        <div class="ready-total-label">총 예상 시간</div>
+        <div class="ready-total-time" id="readyTotalTime">00:00</div>
+      </div>
+      <div class="ready-block-list" id="readyBlockList"></div>
+      <button class="btn-primary" id="startRunBtn">시작하기</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       실행 화면 (타이머)
+  ══════════════════════════════ -->
+  <div class="screen" id="screen-run">
+    <div class="run-header">
+      <div class="run-module-name" id="runModuleName"></div>
+      <div class="run-progress-text" id="runProgressText"></div>
+    </div>
+    <div class="run-body">
+      <div class="run-block-name" id="runBlockName"></div>
+      <div class="run-timer" id="runTimer">00:00</div>
+      <div class="run-timer-target" id="runTimerTarget"></div>
+      <div class="run-progress-bar">
+        <div class="run-progress-fill" id="runProgressFill" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="run-nav">
+      <button class="nav-btn nav-btn-prev" id="navPrev">←</button>
+      <button class="nav-btn nav-btn-done" id="navDone">✓</button>
+      <button class="nav-btn nav-btn-pass" id="navPass">→</button>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       완료 화면
+  ══════════════════════════════ -->
+  <div class="screen" id="screen-done">
+    <div class="header">
+      <div style="width:40px"></div>
+      <div class="header-title">완료</div>
+      <div style="width:40px"></div>
+    </div>
+    <div class="scroll-area">
+      <div class="done-header-row">
+        <div class="done-emoji" id="doneEmoji">✅</div>
+        <div class="done-title" id="doneTitle"></div>
+      </div>
+      <div class="done-summary" id="doneSummary"></div>
+      <div class="done-block-list" id="doneBlockList"></div>
+      <button class="btn-primary" id="doneConfirmBtn">홈으로</button>
+    </div>
+  </div>
+
+  <!-- 토스트 -->
+  <div class="toast" id="toast"></div>
+
+  <!-- 블록 편집 모달 -->
+  <div class="modal-overlay" id="blockModal">
+    <div class="modal">
+      <div class="modal-handle"></div>
+      <div class="modal-title" id="blockModalTitle">블록 추가</div>
+      <div class="form-section">
+        <div class="form-label">블록 이름</div>
+        <input class="form-input" id="blockNameInput" type="text" placeholder="예) 스트레칭" maxlength="20" />
+      </div>
+      <div class="form-section">
+        <div class="form-label">목표 시간</div>
+        <div class="time-input-row">
+          <input class="time-input" id="blockMinInput" type="number" min="0" max="99" placeholder="00" />
+          <span class="time-sep">:</span>
+          <input class="time-input" id="blockSecInput" type="number" min="0" max="59" placeholder="00" />
+          <span style="font-size:13px;color:var(--text-sub);margin-left:4px;">분 : 초</span>
+        </div>
+      </div>
+      <button class="btn-primary" id="blockModalSave">저장</button>
+      <button class="btn-secondary" id="blockModalCancel">취소</button>
+    </div>
+  </div>
+
+</div><!-- /#app -->
+
+<script>
+/* ════════════════════════════════════════
+   데이터 관리
+════════════════════════════════════════ */
+const STORAGE_KEY = 'routine_app_v1';
+
+function loadData() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { modules: [] };
+  } catch { return { modules: [] }; }
+}
+
+function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+}
+
+function genId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+}
+
+/* ════════════════════════════════════════
+   유틸리티
+════════════════════════════════════════ */
+// 초 → "MM:SS"
+function fmtTime(sec) {
+  const s = Math.abs(Math.round(sec));
+  const m = Math.floor(s / 60);
+  const ss = s % 60;
+  return `${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+}
+
+// 초 → "+MM:SS" or "-MM:SS"
+function fmtDiff(diffSec) {
+  if (Math.abs(diffSec) < 2) return '정확';
+  const sign = diffSec > 0 ? '+' : '-';
+  return sign + fmtTime(diffSec);
+}
+
+// 총 초 계산
+function totalSec(blocks) {
+  return blocks.reduce((a, b) => a + (b.targetTime || 0), 0);
+}
+
+// 토스트
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+/* ════════════════════════════════════════
+   화면 전환
+════════════════════════════════════════ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+
+/* ════════════════════════════════════════
+   테마
+════════════════════════════════════════ */
+let isDark = localStorage.getItem('theme') !== 'light';
+
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  document.getElementById('themeToggle').textContent = isDark ? '🌙' : '☀️';
+  // theme-color meta
+  document.querySelector('meta[name="theme-color"]').content = isDark ? '#0A0A0A' : '#F0F0F0';
+}
+
+document.getElementById('themeToggle').addEventListener('click', () => {
+  isDark = !isDark;
+  localStorage.setItem('theme', isDark ? 'dark' : 'light');
+  applyTheme();
+});
+
+/* ════════════════════════════════════════
+   홈 화면
+════════════════════════════════════════ */
+function renderHome() {
+  const data = loadData();
+  const grid = document.getElementById('moduleGrid');
+  const subtitle = document.getElementById('homeSubtitle');
+  grid.innerHTML = '';
+
+  const modules = data.modules;
+
+  if (modules.length === 0) {
+    subtitle.textContent = '루틴을 추가해 시작하세요';
+  } else {
+    subtitle.textContent = '루틴을 선택하세요';
+  }
+
+  modules.forEach(mod => {
+    const card = document.createElement('div');
+    card.className = 'module-card';
+    const total = fmtTime(totalSec(mod.blocks));
+    card.innerHTML = `
+      <div class="module-card-name">${mod.name}</div>
+      <div class="module-card-meta">
+        <div class="module-card-time">${mod.startTime ? mod.startTime : '시간 미설정'}</div>
+        <div class="module-card-blocks">블록 ${mod.blocks.length}개 · ${total}</div>
+      </div>
+    `;
+    card.addEventListener('click', () => openReady(mod.id));
+    grid.appendChild(card);
+  });
+
+  // 빈 슬롯 (최대 6개)
+  const emptySlots = Math.min(6 - modules.length, modules.length === 0 ? 2 : 6 - modules.length);
+  for (let i = 0; i < emptySlots; i++) {
+    const card = document.createElement('div');
+    card.className = 'module-card module-card-add';
+    card.innerHTML = `<div class="add-icon">+</div><div class="add-label">추가하기</div>`;
+    card.addEventListener('click', openNewModule);
+    grid.appendChild(card);
+  }
+}
+
+/* ════════════════════════════════════════
+   설정 화면
+════════════════════════════════════════ */
+document.getElementById('settingsBtn').addEventListener('click', () => {
+  renderSettings();
+  showScreen('settings');
+});
+
+document.getElementById('settingsBack').addEventListener('click', () => {
+  renderHome();
+  showScreen('home');
+});
+
+function renderSettings() {
+  const data = loadData();
+  const list = document.getElementById('moduleListSettings');
+  list.innerHTML = '';
+
+  if (data.modules.length === 0) {
+    list.innerHTML = '<div class="empty-state">아직 모듈이 없어요</div>';
+    return;
+  }
+
+  data.modules.forEach(mod => {
+    const item = document.createElement('div');
+    item.className = 'module-list-item';
+    item.innerHTML = `
+      <div class="module-list-info">
+        <div class="module-list-name">${mod.name}</div>
+        <div class="module-list-sub">블록 ${mod.blocks.length}개 · ${fmtTime(totalSec(mod.blocks))}</div>
+      </div>
+      <div class="module-list-actions">
+        <button class="icon-btn" data-edit="${mod.id}">✏️</button>
+        <button class="icon-btn danger" data-del="${mod.id}">🗑</button>
+      </div>
+    `;
+    list.appendChild(item);
+  });
+
+  list.querySelectorAll('[data-edit]').forEach(btn => {
+    btn.addEventListener('click', () => openEditModule(btn.dataset.edit));
+  });
+
+  list.querySelectorAll('[data-del]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (confirm('이 모듈을 삭제할까요?')) {
+        const data = loadData();
+        data.modules = data.modules.filter(m => m.id !== btn.dataset.del);
+        saveData(data);
+        renderSettings();
+        renderHome();
+        showToast('삭제했어요');
+      }
+    });
+  });
+}
+
+document.getElementById('addModuleBtn').addEventListener('click', openNewModule);
+
+/* ════════════════════════════════════════
+   모듈 편집
+════════════════════════════════════════ */
+let editingModuleId = null; // null = 새 모듈
+let editingBlocks = [];
+
+function openNewModule() {
+  editingModuleId = null;
+  editingBlocks = [];
+  document.getElementById('editTitle').textContent = '새 모듈';
+  document.getElementById('editModuleName').value = '';
+  document.getElementById('editModuleTime').value = '';
+  document.getElementById('deleteModuleBtn').style.display = 'none';
+  renderEditBlocks();
+  showScreen('edit');
+}
+
+function openEditModule(id) {
+  const data = loadData();
+  const mod = data.modules.find(m => m.id === id);
+  if (!mod) return;
+  editingModuleId = id;
+  editingBlocks = JSON.parse(JSON.stringify(mod.blocks));
+  document.getElementById('editTitle').textContent = '모듈 편집';
+  document.getElementById('editModuleName').value = mod.name;
+  document.getElementById('editModuleTime').value = mod.startTime || '';
+  document.getElementById('deleteModuleBtn').style.display = '';
+  renderEditBlocks();
+  showScreen('edit');
+}
+
+document.getElementById('editBack').addEventListener('click', () => {
+  renderSettings();
+  showScreen('settings');
+});
+
+function renderEditBlocks() {
+  const list = document.getElementById('editBlockList');
+  list.innerHTML = '';
+  editingBlocks.forEach((block, idx) => {
+    const item = document.createElement('div');
+    item.className = 'block-item';
+    item.innerHTML = `
+      <div class="block-item-info">
+        <div class="block-item-name">${block.name}</div>
+        <div class="block-item-time">${fmtTime(block.targetTime)}</div>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="icon-btn" data-block-edit="${idx}">✏️</button>
+        <button class="icon-btn danger" data-block-del="${idx}">✕</button>
+      </div>
+    `;
+    list.appendChild(item);
+  });
+
+  list.querySelectorAll('[data-block-edit]').forEach(btn => {
+    btn.addEventListener('click', () => openBlockModal(parseInt(btn.dataset.blockEdit)));
+  });
+
+  list.querySelectorAll('[data-block-del]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      editingBlocks.splice(parseInt(btn.dataset.blockDel), 1);
+      renderEditBlocks();
+    });
+  });
+}
+
+document.getElementById('addBlockBtn').addEventListener('click', () => openBlockModal(null));
+
+document.getElementById('saveModuleBtn').addEventListener('click', () => {
+  const name = document.getElementById('editModuleName').value.trim();
+  if (!name) { showToast('모듈 이름을 입력하세요'); return; }
+  if (editingBlocks.length === 0) { showToast('블록을 1개 이상 추가하세요'); return; }
+
+  const data = loadData();
+  const mod = {
+    id: editingModuleId || genId(),
+    name,
+    startTime: document.getElementById('editModuleTime').value || '',
+    blocks: editingBlocks,
+  };
+
+  if (editingModuleId) {
+    const idx = data.modules.findIndex(m => m.id === editingModuleId);
+    if (idx !== -1) data.modules[idx] = mod;
+  } else {
+    if (data.modules.length >= 6) { showToast('모듈은 최대 6개예요'); return; }
+    data.modules.push(mod);
+  }
+
+  saveData(data);
+  renderHome();
+  renderSettings();
+  showScreen('settings');
+  showToast('저장했어요');
+});
+
+document.getElementById('deleteModuleBtn').addEventListener('click', () => {
+  if (!editingModuleId) return;
+  if (confirm('이 모듈을 삭제할까요?')) {
+    const data = loadData();
+    data.modules = data.modules.filter(m => m.id !== editingModuleId);
+    saveData(data);
+    renderHome();
+    renderSettings();
+    showScreen('settings');
+    showToast('삭제했어요');
+  }
+});
+
+/* ════════════════════════════════════════
+   블록 모달
+════════════════════════════════════════ */
+let editingBlockIdx = null;
+
+function openBlockModal(idx) {
+  editingBlockIdx = idx;
+  const modal = document.getElementById('blockModal');
+  const nameInput = document.getElementById('blockNameInput');
+  const minInput = document.getElementById('blockMinInput');
+  const secInput = document.getElementById('blockSecInput');
+
+  if (idx !== null) {
+    const b = editingBlocks[idx];
+    nameInput.value = b.name;
+    minInput.value = Math.floor(b.targetTime / 60);
+    secInput.value = b.targetTime % 60;
+    document.getElementById('blockModalTitle').textContent = '블록 편집';
+  } else {
+    nameInput.value = '';
+    minInput.value = '';
+    secInput.value = '';
+    document.getElementById('blockModalTitle').textContent = '블록 추가';
+  }
+
+  modal.classList.add('open');
+  setTimeout(() => nameInput.focus(), 300);
+}
+
+function closeBlockModal() {
+  document.getElementById('blockModal').classList.remove('open');
+}
+
+document.getElementById('blockModalCancel').addEventListener('click', closeBlockModal);
+document.getElementById('blockModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('blockModal')) closeBlockModal();
+});
+
+document.getElementById('blockModalSave').addEventListener('click', () => {
+  const name = document.getElementById('blockNameInput').value.trim();
+  const min = parseInt(document.getElementById('blockMinInput').value) || 0;
+  const sec = parseInt(document.getElementById('blockSecInput').value) || 0;
+  const totalSeconds = min * 60 + sec;
+
+  if (!name) { showToast('블록 이름을 입력하세요'); return; }
+  if (totalSeconds === 0) { showToast('목표 시간을 설정하세요'); return; }
+
+  const block = { id: genId(), name, targetTime: totalSeconds };
+
+  if (editingBlockIdx !== null) {
+    editingBlocks[editingBlockIdx] = block;
+  } else {
+    editingBlocks.push(block);
+  }
+
+  renderEditBlocks();
+  closeBlockModal();
+});
+
+/* ════════════════════════════════════════
+   준비 화면
+════════════════════════════════════════ */
+let activeModuleId = null;
+
+function openReady(id) {
+  const data = loadData();
+  const mod = data.modules.find(m => m.id === id);
+  if (!mod) return;
+  if (mod.blocks.length === 0) { showToast('블록이 없어요'); return; }
+
+  activeModuleId = id;
+  document.getElementById('readyTitle').textContent = mod.name;
+  document.getElementById('readyTotalTime').textContent = fmtTime(totalSec(mod.blocks));
+
+  const list = document.getElementById('readyBlockList');
+  list.innerHTML = '';
+  mod.blocks.forEach((b, i) => {
+    const item = document.createElement('div');
+    item.className = 'ready-block-item';
+    item.innerHTML = `
+      <div class="ready-block-num">${i + 1}</div>
+      <div class="ready-block-name">${b.name}</div>
+      <div class="ready-block-time">${fmtTime(b.targetTime)}</div>
+    `;
+    list.appendChild(item);
+  });
+
+  showScreen('ready');
+}
+
+document.getElementById('readyBack').addEventListener('click', () => {
+  renderHome();
+  showScreen('home');
+});
+
+document.getElementById('startRunBtn').addEventListener('click', startRun);
+
+/* ════════════════════════════════════════
+   타이머 실행
+════════════════════════════════════════ */
+let runState = null;
+let rafId = null;
+
+// runState 구조:
+// {
+//   module: {...},
+//   blockIdx: number,
+//   blockStartTs: number,      // 현재 블록 시작 타임스탬프 (ms)
+//   results: [{ name, target, actual, passed }]
+// }
+
+function startRun() {
+  const data = loadData();
+  const mod = data.modules.find(m => m.id === activeModuleId);
+  if (!mod) return;
+
+  runState = {
+    module: mod,
+    blockIdx: 0,
+    blockStartTs: Date.now(),
+    results: [],
+  };
+
+  showScreen('run');
+  updateRunUI();
+  rafLoop();
+}
+
+function rafLoop() {
+  cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(() => {
+    updateTimerDisplay();
+    rafLoop();
+  });
+}
+
+function updateRunUI() {
+  if (!runState) return;
+  const { module, blockIdx } = runState;
+  const block = module.blocks[blockIdx];
+
+  document.getElementById('runModuleName').textContent = module.name;
+  document.getElementById('runProgressText').textContent = `${blockIdx + 1} / ${module.blocks.length}`;
+  document.getElementById('runBlockName').textContent = block.name;
+  document.getElementById('runTimerTarget').textContent = `목표 ${fmtTime(block.targetTime)}`;
+
+  // 이전 버튼 비활성화 (첫 블록)
+  document.getElementById('navPrev').disabled = (blockIdx === 0);
+
+  // 진행 바
+  const pct = (blockIdx / module.blocks.length) * 100;
+  document.getElementById('runProgressFill').style.width = pct + '%';
+
+  // 타이머 리셋
+  document.getElementById('runTimer').classList.remove('over');
+  document.getElementById('runTimer').textContent = fmtTime(block.targetTime);
+}
+
+function updateTimerDisplay() {
+  if (!runState) return;
+  const block = runState.module.blocks[runState.blockIdx];
+  const elapsed = (Date.now() - runState.blockStartTs) / 1000;
+  const remaining = block.targetTime - elapsed;
+
+  const timerEl = document.getElementById('runTimer');
+
+  if (remaining >= 0) {
+    timerEl.textContent = fmtTime(remaining);
+    timerEl.classList.remove('over');
+  } else {
+    timerEl.textContent = '+' + fmtTime(-remaining);
+    timerEl.classList.add('over');
+  }
+}
+
+// ✓ 완료
+document.getElementById('navDone').addEventListener('click', () => {
+  if (!runState) return;
+  completeBlock(false);
+});
+
+// → 패스
+document.getElementById('navPass').addEventListener('click', () => {
+  if (!runState) return;
+  completeBlock(true);
+});
+
+// ← 이전
+document.getElementById('navPrev').addEventListener('click', () => {
+  if (!runState) return;
+  if (runState.blockIdx === 0) return;
+
+  // 마지막 결과 제거
+  if (runState.results.length > 0) runState.results.pop();
+
+  runState.blockIdx--;
+  runState.blockStartTs = Date.now();
+  updateRunUI();
+});
+
+function completeBlock(passed) {
+  const block = runState.module.blocks[runState.blockIdx];
+  const elapsed = (Date.now() - runState.blockStartTs) / 1000;
+
+  runState.results.push({
+    name: block.name,
+    target: block.targetTime,
+    actual: passed ? null : elapsed,
+    passed,
+  });
+
+  const nextIdx = runState.blockIdx + 1;
+
+  if (nextIdx >= runState.module.blocks.length) {
+    // 마지막 블록 → 완료 화면
+    cancelAnimationFrame(rafId);
+    showDone();
+    return;
+  }
+
+  runState.blockIdx = nextIdx;
+  runState.blockStartTs = Date.now();
+  updateRunUI();
+}
+
+/* ════════════════════════════════════════
+   완료 화면
+════════════════════════════════════════ */
+function showDone() {
+  const { module, results } = runState;
+
+  // 총 목표 vs 총 실제
+  const totalTarget = results.reduce((a, r) => a + r.target, 0);
+  const totalActual = results
+    .filter(r => !r.passed)
+    .reduce((a, r) => a + r.actual, 0);
+  const passedCount = results.filter(r => r.passed).length;
+
+  const diff = totalActual - totalTarget + (passedCount > 0 ? 0 : 0);
+  const allPassed = results.every(r => r.passed);
+
+  // 이모지
+  document.getElementById('doneEmoji').textContent =
+    allPassed ? '😅' : (diff <= 60 ? '✅' : diff <= 180 ? '🔶' : '⚠️');
+  document.getElementById('doneTitle').textContent = module.name + ' 완료';
+
+  // 요약
+  const summary = document.getElementById('doneSummary');
+  const diffLabel = diff > 0 ? `+${fmtTime(diff)}` : diff < -1 ? `-${fmtTime(-diff)}` : '정확';
+  const diffColor = diff > 60 ? 'var(--accent-over)' : diff < -1 ? 'var(--accent-under)' : 'var(--text-sub)';
+  summary.innerHTML = `
+    <div class="done-summary-item">
+      <div class="done-summary-label">목표 시간</div>
+      <div class="done-summary-value">${fmtTime(totalTarget)}</div>
+    </div>
+    <div class="done-summary-item">
+      <div class="done-summary-label">실제 시간</div>
+      <div class="done-summary-value">${passedCount === results.length ? '-' : fmtTime(totalActual)}</div>
+      <div class="done-summary-diff" style="color:${diffColor}">${passedCount === results.length ? '전체 패스' : diffLabel}</div>
+    </div>
+  `;
+
+  // 블록별 결과
+  const blockList = document.getElementById('doneBlockList');
+  blockList.innerHTML = '';
+  results.forEach(r => {
+    const item = document.createElement('div');
+    item.className = 'done-block-item';
+
+    let resultHtml = '';
+    if (r.passed) {
+      resultHtml = `<span class="tag-pass">→ 패스</span>`;
+    } else {
+      const d = r.actual - r.target;
+      if (Math.abs(d) < 2) {
+        resultHtml = `<span class="tag-exact">정확 ✓</span>`;
+      } else if (d > 0) {
+        resultHtml = `<span class="tag-over">+${fmtTime(d)} ✓</span>`;
+      } else {
+        resultHtml = `<span class="tag-under">${fmtTime(d)} ✓</span>`;
+      }
+    }
+
+    item.innerHTML = `
+      <div class="done-block-name">${r.name}</div>
+      <div class="done-block-result">${resultHtml}</div>
+    `;
+    blockList.appendChild(item);
+  });
+
+  showScreen('done');
+}
+
+document.getElementById('doneConfirmBtn').addEventListener('click', () => {
+  runState = null;
+  renderHome();
+  showScreen('home');
+});
+
+/* ════════════════════════════════════════
+   초기화
+════════════════════════════════════════ */
+applyTheme();
+renderHome();
+
+/* ════════════════════════════════════════
+   Service Worker 등록 (PWA)
+════════════════════════════════════════ */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .catch(err => console.log('SW 등록 실패:', err));
+  });
+}
+</script>
+</body>
+</html>
