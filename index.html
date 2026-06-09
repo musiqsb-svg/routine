@@ -961,10 +961,81 @@
 ════════════════════════════════════════ */
 const STORAGE_KEY = 'routine_app_v1';
 
+const DEFAULT_MODULES = [
+  {
+    id: 'preset_1',
+    name: '기상',
+    startTime: '07:00',
+    blocks: [
+      { id: 'p1b1', name: '물 한 잔 마시기', targetTime: 60 },
+      { id: 'p1b2', name: '스트레칭', targetTime: 90 },
+      { id: 'p1b3', name: '날씨 확인', targetTime: 60 },
+      { id: 'p1b4', name: '침구 정리', targetTime: 120 },
+      { id: 'p1b5', name: '유산균 먹기', targetTime: 60 },
+      { id: 'p1b6', name: '운동복 체크', targetTime: 60 },
+      { id: 'p1b7', name: '양치질', targetTime: 60 },
+      { id: 'p1b8', name: '방 정리', targetTime: 180 },
+      { id: 'p1b9', name: '돌돌이', targetTime: 60 },
+    ]
+  },
+  {
+    id: 'preset_2',
+    name: '귀가',
+    startTime: '19:00',
+    blocks: [
+      { id: 'p2b1', name: '손발 씻기', targetTime: 120 },
+      { id: 'p2b2', name: '옷 정리', targetTime: 60 },
+      { id: 'p2b3', name: '방 정리', targetTime: 60 },
+      { id: 'p2b4', name: '가방 정리', targetTime: 60 },
+      { id: 'p2b5', name: '추가 비타민 확인', targetTime: 60 },
+      { id: 'p2b6', name: '충전기 연결 확인', targetTime: 30 },
+    ]
+  },
+  {
+    id: 'preset_3',
+    name: '청소',
+    startTime: '',
+    blocks: [
+      { id: 'p3b1', name: '거실 정리', targetTime: 60 },
+      { id: 'p3b2', name: '돌돌이', targetTime: 60 },
+      { id: 'p3b3', name: '책상 정리', targetTime: 60 },
+      { id: 'p3b4', name: '설거지 확인', targetTime: 120 },
+      { id: 'p3b5', name: '현관 정리', targetTime: 60 },
+      { id: 'p3b6', name: '장롱 정리', targetTime: 120 },
+      { id: 'p3b7', name: '화장실 정리', targetTime: 120 },
+      { id: 'p3b8', name: '쓰레기통 확인', targetTime: 60 },
+    ]
+  },
+  {
+    id: 'preset_4',
+    name: '외출 준비',
+    startTime: '',
+    blocks: [
+      { id: 'p4b1', name: '도착지 시간 확인', targetTime: 120 },
+      { id: 'p4b2', name: '씻기', targetTime: 720 },
+      { id: 'p4b3', name: '말리기', targetTime: 180 },
+      { id: 'p4b4', name: '스킨케어', targetTime: 300 },
+      { id: 'p4b5', name: '의상 입기', targetTime: 300 },
+      { id: 'p4b6', name: '헤어 세팅', targetTime: 300 },
+      { id: 'p4b7', name: '지갑·카드 확인', targetTime: 60 },
+      { id: 'p4b8', name: '핸드폰 배터리 확인', targetTime: 30 },
+      { id: 'p4b9', name: '우산·양산 점검', targetTime: 60 },
+      { id: 'p4b10', name: '최종 물건 점검', targetTime: 60 },
+    ]
+  },
+];
+
 function loadData() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { modules: [] };
-  } catch { return { modules: [] }; }
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved && saved.modules && saved.modules.length > 0) return saved;
+    // 첫 실행 시 프리셋 자동 로드
+    const preset = { modules: DEFAULT_MODULES };
+    saveData(preset);
+    return preset;
+  } catch {
+    return { modules: DEFAULT_MODULES };
+  }
 }
 
 function saveData(data) {
