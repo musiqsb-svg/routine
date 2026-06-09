@@ -367,6 +367,33 @@
       margin-top: 2px;
     }
 
+    .block-order-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .order-btn {
+      width: 30px;
+      height: 28px;
+      border-radius: 6px;
+      border: none;
+      background: var(--surface2);
+      color: var(--text-sub);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    .order-btn:active { background: var(--border); color: var(--text); }
+    .order-btn:disabled { opacity: 0.2; pointer-events: none; }
+
     .add-block-btn {
       width: 100%;
       padding: 14px;
@@ -1244,10 +1271,16 @@ document.getElementById('editBack').addEventListener('click', () => {
 function renderEditBlocks() {
   const list = document.getElementById('editBlockList');
   list.innerHTML = '';
+  const total = editingBlocks.length;
+
   editingBlocks.forEach((block, idx) => {
     const item = document.createElement('div');
     item.className = 'block-item';
     item.innerHTML = `
+      <div class="block-order-btns">
+        <button class="order-btn" data-up="${idx}" ${idx === 0 ? 'disabled' : ''}>▲</button>
+        <button class="order-btn" data-down="${idx}" ${idx === total - 1 ? 'disabled' : ''}>▼</button>
+      </div>
       <div class="block-item-info">
         <div class="block-item-name">${block.name}</div>
         <div class="block-item-time">${fmtTime(block.targetTime)}</div>
@@ -1258,6 +1291,24 @@ function renderEditBlocks() {
       </div>
     `;
     list.appendChild(item);
+  });
+
+  list.querySelectorAll('[data-up]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = parseInt(btn.dataset.up);
+      if (i === 0) return;
+      [editingBlocks[i - 1], editingBlocks[i]] = [editingBlocks[i], editingBlocks[i - 1]];
+      renderEditBlocks();
+    });
+  });
+
+  list.querySelectorAll('[data-down]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = parseInt(btn.dataset.down);
+      if (i === editingBlocks.length - 1) return;
+      [editingBlocks[i], editingBlocks[i + 1]] = [editingBlocks[i + 1], editingBlocks[i]];
+      renderEditBlocks();
+    });
   });
 
   list.querySelectorAll('[data-block-edit]').forEach(btn => {
